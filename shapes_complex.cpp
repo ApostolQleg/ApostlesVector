@@ -67,28 +67,44 @@ void Edge::Show(HDC hdc) const
 
 Cube::Layout Cube::CalcLayout() const
 {
-	const long dx = x2 - x1;
-	const long dy = y2 - y1;
-	const long depth = std::min(labs(dx), labs(dy)) / 3;
-	const long sx = (dx >= 0) ? depth : -depth;
-	const long sy = (dy >= 0) ? depth : -depth;
+	long l = 0, t = 0, r = 0, b = 0;
+	NormalizeCoords(l, t, r, b);
+
+	const long depth = std::min(r - l, b - t) / 3;
+	const bool toRight = (x2 >= x1);
+
+	const long fx1 = toRight ? l : (l + depth);
+	const long fx2 = toRight ? (r - depth) : r;
+	const long bx1 = toRight ? (l + depth) : l;
+	const long bx2 = toRight ? r : (r - depth);
 
 	Layout g = {};
-	g.front[0] = { x1, y1 };
-	g.front[1] = { x2 - sx, y1 };
-	g.front[2] = { x2 - sx, y2 - sy };
-	g.front[3] = { x1, y2 - sy };
+	// Передня грань
+	g.front[0] = { fx1, t + depth };
+	g.front[1] = { fx2, t + depth };
+	g.front[2] = { fx2, b };
+	g.front[3] = { fx1, b };
 
-	g.back[0] = { x1 + sx, y1 + sy };
-	g.back[1] = { x2, y1 + sy };
-	g.back[2] = { x2, y2 };
-	g.back[3] = { x1 + sx, y2 };
+	g.back[0] = { bx1, t };
+	g.back[1] = { bx2, t };
+	g.back[2] = { bx2, b - depth };
+	g.back[3] = { bx1, b - depth };
 
-	g.sideA[0] = g.front[1]; g.sideA[1] = g.back[1];
-	g.sideA[2] = g.back[2];  g.sideA[3] = g.front[2];
+	// Видима бічна грань
+	if (toRight)
+	{
+		g.sideA[0] = g.front[1]; g.sideA[1] = g.back[1];
+		g.sideA[2] = g.back[2];  g.sideA[3] = g.front[2];
+	}
+	else
+	{
+		g.sideA[0] = g.front[0]; g.sideA[1] = g.back[0];
+		g.sideA[2] = g.back[3];  g.sideA[3] = g.front[3];
+	}
 
-	g.sideB[0] = g.front[3]; g.sideB[1] = g.front[2];
-	g.sideB[2] = g.back[2];  g.sideB[3] = g.back[3];
+	// Верхня грань
+	g.sideB[0] = g.front[0]; g.sideB[1] = g.front[1];
+	g.sideB[2] = g.back[1];  g.sideB[3] = g.back[0];
 	return g;
 }
 

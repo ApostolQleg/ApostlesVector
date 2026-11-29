@@ -5,7 +5,6 @@
 #include "toolbar.h"
 #include "viewer.h"
 #include "files.h"
-#include "text_editor.h"
 
 class Editor
 {
@@ -13,7 +12,6 @@ private:
 	Toolbar toolbar;
 	Viewer viewer;
 	Files files;
-	InplaceTextEditor textEditor;
 
 	UINT currentToolId = IDM_LINE;
 	std::unique_ptr<Shape> drawingShape;
@@ -25,7 +23,6 @@ private:
 
 	void GetSceneMousePos(LPARAM lParam, long& sx, long& sy) const;
 	void SelectTool(UINT cmdId, HWND hWnd);
-	void FinishTextEdit(HWND hWnd, bool commit);
 
 	void ChooseBorderColor(HWND hWnd);
 	void ChooseFillColor(HWND hWnd);
@@ -40,7 +37,6 @@ public:
 	Editor(const Editor&) = delete;
 	Editor& operator=(const Editor&) = delete;
 
-	bool IsTextEditing() const { return textEditor.IsActive(); }
 	void OpenFile(HWND hWnd, const std::wstring& filePath);
 
 	void OnCreate(HWND hWnd);

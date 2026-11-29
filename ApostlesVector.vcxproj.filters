@@ -48,7 +48,7 @@
     <ClInclude Include="tools.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="text_editor.h">
+    <ClInclude Include="text_dialog.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="shapes_basic.h">
@@ -92,7 +92,7 @@
     <ClCompile Include="tools.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="text_editor.cpp">
+    <ClCompile Include="text_dialog.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="shapes_basic.cpp">

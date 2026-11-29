@@ -2,6 +2,7 @@
 #include "editor.h"
 #include "tools.h"
 #include "shape_text.h"
+#include "text_dialog.h"
 
 void Editor::GetSceneMousePos(LPARAM lParam, long& sx, long& sy) const
 {
@@ -18,23 +19,6 @@ void Editor::SelectTool(UINT cmdId, HWND hWnd)
 	isDrawing = false;
 
 	toolbar.SetActiveTool(cmdId);
-	viewer.InvalidateCanvas(hWnd);
-}
-
-void Editor::FinishTextEdit(HWND hWnd, bool commit)
-{
-	TextEditResult result = textEditor.End(hWnd, commit);
-	if (result.committed)
-	{
-		auto newText = std::make_unique<Text>();
-		newText->SetCoords(result.sceneRect.left, result.sceneRect.top,
-			result.sceneRect.right, result.sceneRect.bottom);
-		newText->SetStyle(activeStyle);
-		newText->SetText(result.text);
-
-		viewer.AddShape(std::move(newText));
-		files.MarkDirty(hWnd);
-	}
 	viewer.InvalidateCanvas(hWnd);
 }
 
@@ -113,7 +97,6 @@ void Editor::OnCreate(HWND hWnd)
 
 void Editor::OnSize(HWND hWnd)
 {
-	FinishTextEdit(hWnd, true);
 	toolbar.OnSize(hWnd);
 	viewer.SetTopOffset(toolbar.GetHeight());
 	viewer.UpdateScrollBars(hWnd);
@@ -127,30 +110,21 @@ LRESULT Editor::OnNotify(LPARAM lParam) const
 
 void Editor::OnHScroll(HWND hWnd, WPARAM wParam)
 {
-	FinishTextEdit(hWnd, true);
 	viewer.OnHScroll(hWnd, wParam);
 }
 
 void Editor::OnVScroll(HWND hWnd, WPARAM wParam)
 {
-	FinishTextEdit(hWnd, true);
 	viewer.OnVScroll(hWnd, wParam);
 }
 
 void Editor::OnMouseWheel(HWND hWnd, WPARAM wParam)
 {
-	FinishTextEdit(hWnd, true);
 	viewer.OnMouseWheel(hWnd, wParam);
 }
 
 void Editor::OnLBDown(HWND hWnd, LPARAM lParam)
 {
-	if (textEditor.IsActive())
-	{
-		FinishTextEdit(hWnd, true);
-		return;
-	}
-
 	const int cy = static_cast<int>(static_cast<short>(HIWORD(lParam)));
 	if (cy < viewer.GetTopOffset()) return;
 
@@ -199,9 +173,17 @@ void Editor::OnLBUp(HWND hWnd, LPARAM lParam)
 		if (currentToolId == IDM_TEXT)
 		{
 			drawingShape.reset();
-			textEditor.Begin(hWnd, viewer,
-				std::min(startX, sx), std::min(startY, sy),
-				std::max(startX, sx), std::max(startY, sy), activeStyle.borderWidth);
+			std::wstring enteredText;
+			if (TextDialog::Show(hWnd, enteredText))
+			{
+				auto newText = std::make_unique<Text>();
+				newText->SetCoords(startX, startY, sx, sy);
+				newText->SetStyle(activeStyle);
+				newText->SetText(enteredText);
+
+				viewer.AddShape(std::move(newText));
+				files.MarkDirty(hWnd);
+			}
 			viewer.InvalidateCanvas(hWnd);
 			return;
 		}
@@ -246,16 +228,6 @@ void Editor::OnInitMenuPopup(HWND hWnd) const
 bool Editor::OnCommand(HWND hWnd, WPARAM wParam)
 {
 	const UINT wmId = LOWORD(wParam);
-	if (wmId == kInplaceEditCtrlId)
-	{
-		if (HIWORD(wParam) == EN_KILLFOCUS)
-			FinishTextEdit(hWnd, true);
-		return true;
-	}
-	if (wmId == kCmdTextCommit) { FinishTextEdit(hWnd, true); return true; }
-	if (wmId == kCmdTextCancel) { FinishTextEdit(hWnd, false); return true; }
-
-	FinishTextEdit(hWnd, true);
 
 	if (ToolRegistry::IsToolId(wmId))
 	{
@@ -284,6 +256,5 @@ bool Editor::OnCommand(HWND hWnd, WPARAM wParam)
 
 bool Editor::OnClose(HWND hWnd)
 {
-	FinishTextEdit(hWnd, true);
 	return files.ConfirmDiscardChanges(hWnd, viewer);
 }

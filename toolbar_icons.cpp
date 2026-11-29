@@ -20,7 +20,7 @@ static void DrawShapeIcon(HDC hdc, UINT cmdId)
 	case IDM_ARROW: shape->SetCoords(9, 39, 39, 9);   break;
 	case IDM_RECT:
 	case IDM_ELIPS: shape->SetCoords(7, 12, 41, 36);  break;
-	case IDM_CUBE:  shape->SetCoords(8, 40, 40, 8);   break;
+	case IDM_CUBE:  shape->SetCoords(8, 8, 40, 40);   break;
 	case IDM_CYL:   shape->SetCoords(12, 7, 36, 41);  break;
 	default:        shape->SetCoords(8, 8, 40, 40);   break;
 	}

@@ -48,8 +48,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
 	MSG msg = {};
 	while (GetMessageW(&msg, nullptr, 0, 0))
 	{
-		const bool skipAccel = gEditor && gEditor->IsTextEditing();
-		if (skipAccel || !TranslateAcceleratorW(gMainWnd, hAccelTable, &msg))
+		if (!TranslateAcceleratorW(gMainWnd, hAccelTable, &msg))
 		{
 			TranslateMessage(&msg);
 			DispatchMessageW(&msg);

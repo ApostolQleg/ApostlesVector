@@ -12,6 +12,8 @@
 #define IDI_SMALL                       108
 #define IDC_APOSTLESVECTOR              109
 #define IDR_MAINFRAME                   128
+#define IDD_TEXT_DIALOG                 131
+#define IDC_TEXT_EDIT                   1000
 #define IDM_NEW                         32772
 #define IDM_OPEN                        32776
 #define IDM_SAVE                        32777
