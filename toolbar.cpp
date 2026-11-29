@@ -36,24 +36,15 @@ void Toolbar::Create(HWND hWndParent, HINSTANCE hInst)
 
 	const auto tools = ToolRegistry::GetAll();
 	std::vector<TBBUTTON> buttons;
-	buttons.reserve(tools.size() + 3);
+	buttons.reserve(tools.size());
 
-	auto addSeparator = [&]() {
-		TBBUTTON sep = {};
-		sep.fsStyle = TBSTYLE_SEP;
-		buttons.push_back(sep);
-		};
-
-	for (size_t i = 0; i < tools.size(); ++i)
+	for (const auto& tool : tools)
 	{
-		if (i == 2 || i == 16 || i == 18)
-			addSeparator();
-
 		TBBUTTON btn = {};
-		btn.iBitmap = tools[i].bitmapIndex;
-		btn.idCommand = static_cast<int>(tools[i].cmdId);
-		btn.fsState = (tools[i].kind == ToolbarButtonKind::ModeTool) ? TBSTATE_ENABLED : 0;
-		btn.fsStyle = (tools[i].kind == ToolbarButtonKind::ModeTool) ? BTNS_CHECKGROUP : BTNS_BUTTON;
+		btn.iBitmap = tool.bitmapIndex;
+		btn.idCommand = static_cast<int>(tool.cmdId);
+		btn.fsState = TBSTATE_ENABLED;
+		btn.fsStyle = BTNS_CHECKGROUP;
 		buttons.push_back(btn);
 	}
 
@@ -85,20 +76,7 @@ void Toolbar::SetActiveTool(UINT cmdId)
 	if (!hToolbar) return;
 	for (const auto& tool : ToolRegistry::GetAll())
 	{
-		if (tool.kind == ToolbarButtonKind::ModeTool)
-			SendMessageW(hToolbar, TB_CHECKBUTTON, tool.cmdId, MAKELPARAM(tool.cmdId == cmdId, 0));
-	}
-}
-
-void Toolbar::UpdateActionStates(int selectionCount)
-{
-	if (!hToolbar) return;
-	for (const auto& tool : ToolRegistry::GetAll())
-	{
-		if (tool.kind == ToolbarButtonKind::SingleAction)
-			SendMessageW(hToolbar, TB_ENABLEBUTTON, tool.cmdId, MAKELPARAM(selectionCount == 1, 0));
-		else if (tool.kind == ToolbarButtonKind::SelectionAction)
-			SendMessageW(hToolbar, TB_ENABLEBUTTON, tool.cmdId, MAKELPARAM(selectionCount >= 1, 0));
+		SendMessageW(hToolbar, TB_CHECKBUTTON, tool.cmdId, MAKELPARAM(tool.cmdId == cmdId, 0));
 	}
 }
 

@@ -64,7 +64,7 @@ static ATOM RegisterMainWindowClass(HINSTANCE hInstance)
 {
 	WNDCLASSEXW wcex = {};
 	wcex.cbSize = sizeof(WNDCLASSEXW);
-	wcex.style = CS_HREDRAW | CS_VREDRAW | CS_DBLCLKS;
+	wcex.style = CS_HREDRAW | CS_VREDRAW;
 	wcex.lpfnWndProc = MainWndProc;
 	wcex.hInstance = hInstance;
 	wcex.hIcon = LoadIconW(hInstance, MAKEINTRESOURCEW(IDI_APOSTLESVECTOR));
@@ -116,9 +116,6 @@ static LRESULT CALLBACK MainWndProc(HWND hWnd, UINT message, WPARAM wParam, LPAR
 		return 0;
 	case WM_LBUTTONDOWN:
 		if (gEditor) gEditor->OnLBDown(hWnd, lParam);
-		return 0;
-	case WM_LBUTTONDBLCLK:
-		if (gEditor) gEditor->OnLBDblClk(hWnd);
 		return 0;
 	case WM_MOUSEMOVE:
 		if (gEditor) gEditor->OnMouseMove(hWnd, lParam);

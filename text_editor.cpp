@@ -1,6 +1,5 @@
 #include "pch.h"
 #include "text_editor.h"
-#include "shape_text.h"
 #include "viewer.h"
 
 constexpr long kMinTextBoxWidth = 180;
@@ -48,37 +47,25 @@ InplaceTextEditor::~InplaceTextEditor()
 	}
 }
 
-void InplaceTextEditor::Begin(HWND hParent, const Viewer& viewer, Text* target,
-	long l, long t, long r, long b, int defaultBorderWidth)
+void InplaceTextEditor::Begin(HWND hParent, const Viewer& viewer,
+	long l, long t, long r, long b, int borderWidth)
 {
 	End(hParent, true);
 
 	if (r - l < kMinTextBoxWidth)  r = l + kMinTextBoxWidth;
 	if (b - t < kMinTextBoxHeight) b = t + kMinTextBoxHeight;
 
-	editTarget = target;
 	editSceneRect = { l, t, r, b };
 
 	long cx = 0, cy = 0;
 	viewer.SceneToClient(l, t, cx, cy);
 
-	const int bw = target ? target->GetStyle().borderWidth : defaultBorderWidth;
-	hFont = CreateFontW(16 + bw * 4, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
+	hFont = CreateFontW(16 + borderWidth * 4, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE,
 		DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS,
 		CLEARTYPE_QUALITY, DEFAULT_PITCH | FF_SWISS, L"Segoe UI");
 
-	std::wstring initial;
-	if (target)
-	{
-		for (wchar_t ch : target->GetText())
-		{
-			if (ch == L'\n') initial += L"\r\n";
-			else initial += ch;
-		}
-	}
-
 	auto hInst = reinterpret_cast<HINSTANCE>(GetWindowLongPtrW(hParent, GWLP_HINSTANCE));
-	hEdit = CreateWindowExW(0, L"EDIT", initial.c_str(),
+	hEdit = CreateWindowExW(0, L"EDIT", L"",
 		WS_CHILD | WS_VISIBLE | WS_BORDER | ES_MULTILINE | ES_AUTOVSCROLL | ES_WANTRETURN,
 		cx, cy, static_cast<int>(r - l), static_cast<int>(b - t),
 		hParent, reinterpret_cast<HMENU>(static_cast<UINT_PTR>(kInplaceEditCtrlId)), hInst, nullptr);
@@ -87,7 +74,6 @@ void InplaceTextEditor::Begin(HWND hParent, const Viewer& viewer, Text* target,
 	{
 		DeleteObject(hFont);
 		hFont = nullptr;
-		editTarget = nullptr;
 		return;
 	}
 
@@ -95,7 +81,6 @@ void InplaceTextEditor::Begin(HWND hParent, const Viewer& viewer, Text* target,
 	SendMessageW(hEdit, EM_LIMITTEXT, kMaxTextLength, 0);
 	SetWindowSubclass(hEdit, InplaceEditProc, 1, 0);
 	SetFocus(hEdit);
-	SendMessageW(hEdit, EM_SETSEL, 0, -1);
 }
 
 TextEditResult InplaceTextEditor::End(HWND hParent, bool commit)
@@ -128,9 +113,7 @@ TextEditResult InplaceTextEditor::End(HWND hParent, bool commit)
 		hFont = nullptr;
 	}
 
-	result.target = editTarget;
 	result.sceneRect = editSceneRect;
-	editTarget = nullptr;
 
 	if (commit && !cleanText.empty())
 	{

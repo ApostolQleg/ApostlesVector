@@ -5,8 +5,9 @@ class Poly : public Shape
 {
 protected:
 	virtual void CalcVertices(POINT* pts, int& count) const = 0;
-	void DrawGeometry(HDC hdc) const override;
-	void SerializeSvgBody(FILE* fout) const override;
+
+public:
+	void Show(HDC hdc) const override;
 };
 
 class Trngl : public Poly

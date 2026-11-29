@@ -1,7 +1,6 @@
 #include "pch.h"
 #include "shapes_poly.h"
 
-// Вписує правильний n-кутник у рамку (x1, y1)-(x2, y2) з урахуванням знаку напрямку (для віддзеркалення)
 static void CalcBoxRegularPolygon(long x1, long y1, long x2, long y2, int sides, POINT* pts)
 {
 	double ux[8] = {};
@@ -32,7 +31,7 @@ static void CalcBoxRegularPolygon(long x1, long y1, long x2, long y2, int sides,
 	}
 }
 
-void Poly::DrawGeometry(HDC hdc) const
+void Poly::Show(HDC hdc) const
 {
 	POINT pts[8] = {};
 	int count = 0;
@@ -52,20 +51,6 @@ void Poly::DrawGeometry(HDC hdc) const
 	SelectObject(hdc, hOldPen);
 	if (ownsBrush) DeleteObject(hBrush);
 	if (style.hasBorder) DeleteObject(hPen);
-}
-
-void Poly::SerializeSvgBody(FILE* fout) const
-{
-	POINT pts[8] = {};
-	int count = 0;
-	CalcVertices(pts, count);
-	if (count < 3) return;
-
-	fwprintf(fout, L"  <polygon");
-	WriteSvgPointsAttr(fout, pts, count);
-	WriteSvgColorAttr(fout, L"stroke", style.borderColor, style.hasBorder);
-	WriteSvgColorAttr(fout, L"fill", style.fillColor, style.hasFill);
-	fwprintf(fout, L" stroke-width=\"%d\" />\n", style.hasBorder ? style.borderWidth : 0);
 }
 
 void Trngl::CalcVertices(POINT* pts, int& count) const

@@ -55,7 +55,7 @@ bool Files::WriteToFile(HWND hWnd, const std::wstring& path, const Viewer& viewe
 	}
 
 	const int count = viewer.GetCount();
-	fwprintf(fout, L"APOSTLES_VECTOR 1.2\n");
+	fwprintf(fout, L"APOSTLES_VECTOR 1.3\n");
 	fwprintf(fout, L"COUNT %d\n", count);
 
 	for (int i = 0; i < count; ++i)
@@ -138,30 +138,6 @@ bool Files::ReadFromFile(HWND hWnd, const std::wstring& path, Viewer& viewer) co
 	for (auto& shape : loadedShapes)
 		viewer.AddShape(std::move(shape));
 
-	return true;
-}
-
-bool Files::WriteSvgToFile(HWND hWnd, const std::wstring& path, const Viewer& viewer) const
-{
-	FILE* fout = nullptr;
-	if (_wfopen_s(&fout, path.c_str(), L"wt, ccs=UTF-8") != 0 || !fout)
-	{
-		MessageBoxW(hWnd, L"Failed to export SVG file.", L"SVG Export Error", MB_OK | MB_ICONERROR);
-		return false;
-	}
-
-	fwprintf(fout, L"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
-	fwprintf(fout, L"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"%d\" height=\"%d\" viewBox=\"0 0 %d %d\">\n",
-		kSceneWidth, kSceneHeight, kSceneWidth, kSceneHeight);
-
-	for (int i = 0; i < viewer.GetCount(); ++i)
-	{
-		if (const Shape* shape = viewer.GetShape(i))
-			shape->SerializeSvg(fout);
-	}
-
-	fwprintf(fout, L"</svg>\n");
-	fclose(fout);
 	return true;
 }
 
@@ -248,20 +224,4 @@ bool Files::SaveAs(HWND hWnd, const Viewer& viewer)
 	isDirty = false;
 	UpdateWindowTitle(hWnd);
 	return true;
-}
-
-bool Files::ExportSvg(HWND hWnd, const Viewer& viewer) const
-{
-	WCHAR fileBuf[MAX_PATH] = L"scene.svg";
-	OPENFILENAMEW ofn = {};
-	ofn.lStructSize = sizeof(OPENFILENAMEW);
-	ofn.hwndOwner = hWnd;
-	ofn.lpstrFilter = L"Scalable Vector Graphics (*.svg)\0*.svg\0All Files (*.*)\0*.*\0";
-	ofn.lpstrFile = fileBuf;
-	ofn.nMaxFile = MAX_PATH;
-	ofn.lpstrDefExt = L"svg";
-	ofn.Flags = OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST;
-
-	if (!GetSaveFileNameW(&ofn)) return false;
-	return WriteSvgToFile(hWnd, fileBuf, viewer);
 }

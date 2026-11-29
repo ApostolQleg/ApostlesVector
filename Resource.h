@@ -29,8 +29,6 @@
 #define IDM_ELIPS                       32806
 #define IDM_CUBE                        32807
 #define IDM_CYL                         32808
-#define IDM_REDO                        32812
-#define IDM_UNDO                        32815
 #define IDM_TEXT                        32818
 #define IDM_COLOR                       32819
 #define IDM_NO_COLOR                    32820
@@ -39,16 +37,6 @@
 #define IDM_WIDTH_1                     32826
 #define IDM_WIDTH_3                     32827
 #define IDM_WIDTH_5                     32828
-#define IDM_SELECT                      32829
-#define IDM_SELECT_AREA                 32830
-#define IDM_EXPORT_SVG                  32840
-#define IDM_DELETE                      32841
-#define IDM_FLIP_H                      32842
-#define IDM_FLIP_V                      32843
-#define IDM_Z_FRONT                     32844
-#define IDM_Z_UP                        32845
-#define IDM_Z_DOWN                      32846
-#define IDM_Z_BACK                      32847
 #define IDC_STATIC                      -1
 
 // Next default values for new objects

@@ -19,5 +19,4 @@ public:
 
 	LRESULT OnNotify(LPARAM lParam) const;
 	void SetActiveTool(UINT cmdId);
-	void UpdateActionStates(int selectionCount);
 };

@@ -3,24 +3,16 @@
 
 class Node : public Shape
 {
-protected:
-	void DrawGeometry(HDC hdc) const override;
-	void SerializeSvgBody(FILE* fout) const override;
-
 public:
-	ResizeMode GetResizeMode() const override { return ResizeMode::None; }
-	void GetLocalBounds(long& l, long& t, long& r, long& b) const override;
+	void Show(HDC hdc) const override;
 	std::unique_ptr<Shape> Clone() const override { return std::make_unique<Node>(*this); }
 	const WCHAR* GetTypeName() const override { return L"Node"; }
 };
 
 class Arrow : public Line
 {
-protected:
-	void DrawGeometry(HDC hdc) const override;
-	void SerializeSvgBody(FILE* fout) const override;
-
 public:
+	void Show(HDC hdc) const override;
 	std::unique_ptr<Shape> Clone() const override { return std::make_unique<Arrow>(*this); }
 	const WCHAR* GetTypeName() const override { return L"Arrow"; }
 };
@@ -30,13 +22,8 @@ class Edge : public Line
 private:
 	bool CalcClippedSegment(long& ax, long& ay, long& bx, long& by) const;
 
-protected:
-	bool HitTestLocal(long lx, long ly, long tolerance) const override;
-	void DrawGeometry(HDC hdc) const override;
-	void SerializeSvgBody(FILE* fout) const override;
-
 public:
-	void GetLocalBounds(long& l, long& t, long& r, long& b) const override;
+	void Show(HDC hdc) const override;
 	std::unique_ptr<Shape> Clone() const override { return std::make_unique<Edge>(*this); }
 	const WCHAR* GetTypeName() const override { return L"Edge"; }
 };
@@ -54,11 +41,8 @@ private:
 
 	Layout CalcLayout() const;
 
-protected:
-	void DrawGeometry(HDC hdc) const override;
-	void SerializeSvgBody(FILE* fout) const override;
-
 public:
+	void Show(HDC hdc) const override;
 	std::unique_ptr<Shape> Clone() const override { return std::make_unique<Cube>(*this); }
 	const WCHAR* GetTypeName() const override { return L"Cube"; }
 };
@@ -77,11 +61,8 @@ private:
 
 	Layout CalcLayout() const;
 
-protected:
-	void DrawGeometry(HDC hdc) const override;
-	void SerializeSvgBody(FILE* fout) const override;
-
 public:
+	void Show(HDC hdc) const override;
 	std::unique_ptr<Shape> Clone() const override { return std::make_unique<Cyl>(*this); }
 	const WCHAR* GetTypeName() const override { return L"Cylinder"; }
 };

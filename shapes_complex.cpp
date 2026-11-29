@@ -3,31 +3,15 @@
 
 // Node
 
-void Node::GetLocalBounds(long& l, long& t, long& r, long& b) const
-{
-	l = x1 - kNodeRadius;
-	t = y1 - kNodeRadius;
-	r = x1 + kNodeRadius;
-	b = y1 + kNodeRadius;
-}
-
-void Node::DrawGeometry(HDC hdc) const
+void Node::Show(HDC hdc) const
 {
 	DrawEllipsePrimitive(hdc, x1 - kNodeRadius, y1 - kNodeRadius,
 		x1 + kNodeRadius, y1 + kNodeRadius, true);
 }
 
-void Node::SerializeSvgBody(FILE* fout) const
-{
-	fwprintf(fout, L"  <circle cx=\"%ld\" cy=\"%ld\" r=\"%ld\"", x1, y1, kNodeRadius);
-	WriteSvgColorAttr(fout, L"stroke", style.borderColor, style.hasBorder);
-	WriteSvgColorAttr(fout, L"fill", style.fillColor, style.hasFill);
-	fwprintf(fout, L" stroke-width=\"%d\" />\n", style.hasBorder ? style.borderWidth : 0);
-}
-
 // Arrow
 
-void Arrow::DrawGeometry(HDC hdc) const
+void Arrow::Show(HDC hdc) const
 {
 	DrawLinePrimitive(hdc, x1, y1, x2, y2);
 
@@ -48,35 +32,7 @@ void Arrow::DrawGeometry(HDC hdc) const
 		y2 - std::lround(wingLen * std::sin(angle + spread)));
 }
 
-void Arrow::SerializeSvgBody(FILE* fout) const
-{
-	if (!style.hasBorder) return;
-	Line::SerializeSvgBody(fout);
-
-	const double dx = static_cast<double>(x2 - x1);
-	const double dy = static_cast<double>(y2 - y1);
-	const double len = std::hypot(dx, dy);
-	if (len < 1.0) return;
-
-	const double angle = std::atan2(dy, dx);
-	const double wingLen = std::min(12.0 + style.borderWidth * 2.0, len * 0.6);
-	constexpr double spread = 25.0 * kPi / 180.0;
-
-	const long wx1 = x2 - std::lround(wingLen * std::cos(angle - spread));
-	const long wy1 = y2 - std::lround(wingLen * std::sin(angle - spread));
-	const long wx2 = x2 - std::lround(wingLen * std::cos(angle + spread));
-	const long wy2 = y2 - std::lround(wingLen * std::sin(angle + spread));
-
-	fwprintf(fout, L"  <line x1=\"%ld\" y1=\"%ld\" x2=\"%ld\" y2=\"%ld\"", x2, y2, wx1, wy1);
-	WriteSvgColorAttr(fout, L"stroke", style.borderColor, true);
-	fwprintf(fout, L" stroke-width=\"%d\" />\n", style.borderWidth);
-
-	fwprintf(fout, L"  <line x1=\"%ld\" y1=\"%ld\" x2=\"%ld\" y2=\"%ld\"", x2, y2, wx2, wy2);
-	WriteSvgColorAttr(fout, L"stroke", style.borderColor, true);
-	fwprintf(fout, L" stroke-width=\"%d\" />\n", style.borderWidth);
-}
-
-// Edge (повноцінні кружечки Node + лінія від краю до краю кіл)
+// Edge
 
 bool Edge::CalcClippedSegment(long& ax, long& ay, long& bx, long& by) const
 {
@@ -95,26 +51,7 @@ bool Edge::CalcClippedSegment(long& ax, long& ay, long& bx, long& by) const
 	return true;
 }
 
-void Edge::GetLocalBounds(long& l, long& t, long& r, long& b) const
-{
-	NormalizeCoords(l, t, r, b);
-	l -= kNodeRadius;
-	t -= kNodeRadius;
-	r += kNodeRadius;
-	b += kNodeRadius;
-}
-
-bool Edge::HitTestLocal(long lx, long ly, long tolerance) const
-{
-	const double hitR = static_cast<double>(kNodeRadius + tolerance);
-	if (std::hypot(static_cast<double>(lx - x1), static_cast<double>(ly - y1)) <= hitR)
-		return true;
-	if (std::hypot(static_cast<double>(lx - x2), static_cast<double>(ly - y2)) <= hitR)
-		return true;
-	return Line::HitTestLocal(lx, ly, tolerance);
-}
-
-void Edge::DrawGeometry(HDC hdc) const
+void Edge::Show(HDC hdc) const
 {
 	long ax = 0, ay = 0, bx = 0, by = 0;
 	if (CalcClippedSegment(ax, ay, bx, by))
@@ -126,27 +63,7 @@ void Edge::DrawGeometry(HDC hdc) const
 		x2 + kNodeRadius, y2 + kNodeRadius, true);
 }
 
-void Edge::SerializeSvgBody(FILE* fout) const
-{
-	long ax = 0, ay = 0, bx = 0, by = 0;
-	if (style.hasBorder && CalcClippedSegment(ax, ay, bx, by))
-	{
-		fwprintf(fout, L"  <line x1=\"%ld\" y1=\"%ld\" x2=\"%ld\" y2=\"%ld\"", ax, ay, bx, by);
-		WriteSvgColorAttr(fout, L"stroke", style.borderColor, true);
-		fwprintf(fout, L" stroke-width=\"%d\" />\n", style.borderWidth);
-	}
-
-	const POINT centers[2] = { { x1, y1 },{ x2, y2 } };
-	for (const auto& pt : centers)
-	{
-		fwprintf(fout, L"  <circle cx=\"%ld\" cy=\"%ld\" r=\"%ld\"", pt.x, pt.y, kNodeRadius);
-		WriteSvgColorAttr(fout, L"stroke", style.borderColor, style.hasBorder);
-		WriteSvgColorAttr(fout, L"fill", style.fillColor, style.hasFill);
-		fwprintf(fout, L" stroke-width=\"%d\" />\n", style.hasBorder ? style.borderWidth : 0);
-	}
-}
-
-// Cube (каркас без заливки / приховані задні ребра із заливкою)
+// Cube
 
 Cube::Layout Cube::CalcLayout() const
 {
@@ -157,7 +74,6 @@ Cube::Layout Cube::CalcLayout() const
 	const long sy = (dy >= 0) ? depth : -depth;
 
 	Layout g = {};
-	// Передня грань (F0..F3) і задня грань (B0..B3); B0 завжди прихована за передньою гранню
 	g.front[0] = { x1, y1 };
 	g.front[1] = { x2 - sx, y1 };
 	g.front[2] = { x2 - sx, y2 - sy };
@@ -168,7 +84,6 @@ Cube::Layout Cube::CalcLayout() const
 	g.back[2] = { x2, y2 };
 	g.back[3] = { x1 + sx, y2 };
 
-	// Дві видимі бічні грані
 	g.sideA[0] = g.front[1]; g.sideA[1] = g.back[1];
 	g.sideA[2] = g.back[2];  g.sideA[3] = g.front[2];
 
@@ -177,7 +92,7 @@ Cube::Layout Cube::CalcLayout() const
 	return g;
 }
 
-void Cube::DrawGeometry(HDC hdc) const
+void Cube::Show(HDC hdc) const
 {
 	const Layout g = CalcLayout();
 
@@ -202,7 +117,6 @@ void Cube::DrawGeometry(HDC hdc) const
 
 	if (!style.hasBorder) return;
 
-	// Каркасний режим без заливки: видно всі ребра
 	for (int i = 0; i < 4; ++i)
 	{
 		const int next = (i + 1) % 4;
@@ -212,40 +126,7 @@ void Cube::DrawGeometry(HDC hdc) const
 	}
 }
 
-void Cube::SerializeSvgBody(FILE* fout) const
-{
-	const Layout g = CalcLayout();
-
-	if (style.hasFill)
-	{
-		const POINT* faces[3] = { g.sideA, g.sideB, g.front };
-		for (const POINT* face : faces)
-		{
-			fwprintf(fout, L"  <polygon");
-			WriteSvgPointsAttr(fout, face, 4);
-			WriteSvgColorAttr(fout, L"stroke", style.borderColor, style.hasBorder);
-			WriteSvgColorAttr(fout, L"fill", style.fillColor, true);
-			fwprintf(fout, L" stroke-width=\"%d\" />\n", style.hasBorder ? style.borderWidth : 0);
-		}
-		return;
-	}
-
-	if (!style.hasBorder) return;
-	for (int i = 0; i < 4; ++i)
-	{
-		const int next = (i + 1) % 4;
-		auto writeLine = [&](POINT a, POINT b) {
-			fwprintf(fout, L"  <line x1=\"%ld\" y1=\"%ld\" x2=\"%ld\" y2=\"%ld\"", a.x, a.y, b.x, b.y);
-			WriteSvgColorAttr(fout, L"stroke", style.borderColor, true);
-			fwprintf(fout, L" stroke-width=\"%d\" />\n", style.borderWidth);
-			};
-		writeLine(g.back[i], g.back[next]);
-		writeLine(g.front[i], g.back[i]);
-		writeLine(g.front[i], g.front[next]);
-	}
-}
-
-// Cyl (каркас без заливки / прихована задня дуга нижньої основи із заливкою)
+// Cyl
 
 Cyl::Layout Cyl::CalcLayout() const
 {
@@ -276,7 +157,7 @@ Cyl::Layout Cyl::CalcLayout() const
 	return g;
 }
 
-void Cyl::DrawGeometry(HDC hdc) const
+void Cyl::Show(HDC hdc) const
 {
 	const Layout g = CalcLayout();
 
@@ -303,7 +184,6 @@ void Cyl::DrawGeometry(HDC hdc) const
 
 	if (style.hasFill)
 	{
-		// Малюємо лише видиму зовнішню напівдугу дальньої основи
 		HPEN hPen = CreateBorderPen();
 		HPEN hOldPen = static_cast<HPEN>(SelectObject(hdc, hPen));
 		const long cap2MidY = (g.cap2Top + g.cap2Bottom) / 2;
@@ -322,61 +202,4 @@ void Cyl::DrawGeometry(HDC hdc) const
 	DrawLinePrimitive(hdc, g.left, g.bodyTop, g.left, g.bodyBottom);
 	DrawLinePrimitive(hdc, rightEdge, g.bodyTop, rightEdge, g.bodyBottom);
 	DrawEllipsePrimitive(hdc, g.left, g.cap1Top, g.right, g.cap1Bottom, false);
-}
-
-void Cyl::SerializeSvgBody(FILE* fout) const
-{
-	const Layout g = CalcLayout();
-	const long width = g.right - g.left;
-	const double cx = (g.left + g.right) * 0.5;
-	const double rx = width * 0.5;
-	const double cap1Cy = (g.cap1Top + g.cap1Bottom) * 0.5;
-	const double cap2Cy = (g.cap2Top + g.cap2Bottom) * 0.5;
-	const double ry1 = (g.cap1Bottom - g.cap1Top) * 0.5;
-	const double ry2 = (g.cap2Bottom - g.cap2Top) * 0.5;
-
-	if (style.hasFill)
-	{
-		fwprintf(fout, L"  <ellipse cx=\"%.1f\" cy=\"%.1f\" rx=\"%.1f\" ry=\"%.1f\" stroke=\"none\"", cx, cap2Cy, rx, ry2);
-		WriteSvgColorAttr(fout, L"fill", style.fillColor, true);
-		fwprintf(fout, L" />\n");
-
-		fwprintf(fout, L"  <rect x=\"%ld\" y=\"%ld\" width=\"%ld\" height=\"%ld\" stroke=\"none\"",
-			g.left, g.bodyTop, width, g.bodyBottom - g.bodyTop);
-		WriteSvgColorAttr(fout, L"fill", style.fillColor, true);
-		fwprintf(fout, L" />\n");
-
-		fwprintf(fout, L"  <ellipse cx=\"%.1f\" cy=\"%.1f\" rx=\"%.1f\" ry=\"%.1f\" stroke=\"none\"", cx, cap1Cy, rx, ry1);
-		WriteSvgColorAttr(fout, L"fill", style.fillColor, true);
-		fwprintf(fout, L" />\n");
-	}
-
-	if (!style.hasBorder) return;
-
-	if (style.hasFill)
-	{
-		const int sweep = g.invertedY ? 1 : 0;
-		fwprintf(fout, L"  <path d=\"M %ld,%.1f A %.1f,%.1f 0 0,%d %ld,%.1f\" fill=\"none\"",
-			g.left, cap2Cy, rx, ry2, sweep, g.right, cap2Cy);
-		WriteSvgColorAttr(fout, L"stroke", style.borderColor, true);
-		fwprintf(fout, L" stroke-width=\"%d\" />\n", style.borderWidth);
-	}
-	else
-	{
-		fwprintf(fout, L"  <ellipse cx=\"%.1f\" cy=\"%.1f\" rx=\"%.1f\" ry=\"%.1f\" fill=\"none\"", cx, cap2Cy, rx, ry2);
-		WriteSvgColorAttr(fout, L"stroke", style.borderColor, true);
-		fwprintf(fout, L" stroke-width=\"%d\" />\n", style.borderWidth);
-	}
-
-	fwprintf(fout, L"  <line x1=\"%ld\" y1=\"%ld\" x2=\"%ld\" y2=\"%ld\"", g.left, g.bodyTop, g.left, g.bodyBottom);
-	WriteSvgColorAttr(fout, L"stroke", style.borderColor, true);
-	fwprintf(fout, L" stroke-width=\"%d\" />\n", style.borderWidth);
-
-	fwprintf(fout, L"  <line x1=\"%ld\" y1=\"%ld\" x2=\"%ld\" y2=\"%ld\"", g.right, g.bodyTop, g.right, g.bodyBottom);
-	WriteSvgColorAttr(fout, L"stroke", style.borderColor, true);
-	fwprintf(fout, L" stroke-width=\"%d\" />\n", style.borderWidth);
-
-	fwprintf(fout, L"  <ellipse cx=\"%.1f\" cy=\"%.1f\" rx=\"%.1f\" ry=\"%.1f\" fill=\"none\"", cx, cap1Cy, rx, ry1);
-	WriteSvgColorAttr(fout, L"stroke", style.borderColor, true);
-	fwprintf(fout, L" stroke-width=\"%d\" />\n", style.borderWidth);
 }

@@ -1,6 +1,5 @@
 #pragma once
 
-class Text;
 class Viewer;
 
 constexpr UINT kInplaceEditCtrlId = 2001;
@@ -10,7 +9,6 @@ constexpr UINT kCmdTextCancel = 40002;
 struct TextEditResult
 {
 	bool committed = false;
-	Text* target = nullptr;
 	RECT sceneRect = {};
 	std::wstring text;
 };
@@ -20,7 +18,6 @@ class InplaceTextEditor
 private:
 	HWND hEdit = nullptr;
 	HFONT hFont = nullptr;
-	Text* editTarget = nullptr;
 	RECT editSceneRect = {};
 
 public:
@@ -32,7 +29,7 @@ public:
 
 	bool IsActive() const { return hEdit != nullptr; }
 
-	void Begin(HWND hParent, const Viewer& viewer, Text* target,
-		long l, long t, long r, long b, int defaultBorderWidth);
+	void Begin(HWND hParent, const Viewer& viewer,
+		long l, long t, long r, long b, int borderWidth);
 	TextEditResult End(HWND hParent, bool commit);
 };
