@@ -146,30 +146,23 @@ void Cube::Show(HDC hdc) const
 
 Cyl::Layout Cyl::CalcLayout() const
 {
-	Layout g = {};
-	g.left = std::min(x1, x2);
-	g.right = std::max(x1, x2);
-	g.invertedY = (y2 < y1);
+	long l = 0, t = 0, r = 0, b = 0;
+	NormalizeCoords(l, t, r, b);
 
-	const long absH = labs(y2 - y1);
+	const long absH = b - t;
 	long ry = std::min(absH / 4, absH / 2);
 	if (ry == 0 && absH > 0) ry = 1;
 
-	if (!g.invertedY)
-	{
-		g.cap1Top = y1;      g.cap1Bottom = y1 + ry;
-		g.cap2Top = y2 - ry; g.cap2Bottom = y2;
-	}
-	else
-	{
-		g.cap1Top = y1 - ry; g.cap1Bottom = y1;
-		g.cap2Top = y2;      g.cap2Bottom = y2 + ry;
-	}
+	Layout g = {};
+	g.left = l;
+	g.right = r;
+	g.topCapTop = t;
+	g.topCapBottom = t + ry;
+	g.botCapTop = b - ry;
+	g.botCapBottom = b;
 
-	const long c1Y = (g.cap1Top + g.cap1Bottom) / 2;
-	const long c2Y = (g.cap2Top + g.cap2Bottom) / 2;
-	g.bodyTop = std::min(c1Y, c2Y);
-	g.bodyBottom = std::max(c1Y, c2Y);
+	g.bodyTop = (g.topCapTop + g.topCapBottom) / 2;
+	g.bodyBottom = (g.botCapTop + g.botCapBottom) / 2;
 	return g;
 }
 
@@ -184,9 +177,9 @@ void Cyl::Show(HDC hdc) const
 		HPEN hOldPen = static_cast<HPEN>(SelectObject(hdc, hFillPen));
 		HBRUSH hOldBrush = static_cast<HBRUSH>(SelectObject(hdc, hFillBrush));
 
-		Ellipse(hdc, g.left, g.cap2Top, g.right, g.cap2Bottom);
+		Ellipse(hdc, g.left, g.botCapTop, g.right, g.botCapBottom);
 		Rectangle(hdc, g.left, g.bodyTop, g.right, g.bodyBottom + 1);
-		Ellipse(hdc, g.left, g.cap1Top, g.right, g.cap1Bottom);
+		Ellipse(hdc, g.left, g.topCapTop, g.right, g.topCapBottom);
 
 		SelectObject(hdc, hOldBrush);
 		SelectObject(hdc, hOldPen);
@@ -202,20 +195,17 @@ void Cyl::Show(HDC hdc) const
 	{
 		HPEN hPen = CreateBorderPen();
 		HPEN hOldPen = static_cast<HPEN>(SelectObject(hdc, hPen));
-		const long cap2MidY = (g.cap2Top + g.cap2Bottom) / 2;
-		if (!g.invertedY)
-			Arc(hdc, g.left, g.cap2Top, g.right, g.cap2Bottom, g.left, cap2MidY, g.right, cap2MidY);
-		else
-			Arc(hdc, g.left, g.cap2Top, g.right, g.cap2Bottom, g.right, cap2MidY, g.left, cap2MidY);
+		const long botMidY = (g.botCapTop + g.botCapBottom) / 2;
+		Arc(hdc, g.left, g.botCapTop, g.right, g.botCapBottom, g.left, botMidY, g.right, botMidY);
 		SelectObject(hdc, hOldPen);
 		DeleteObject(hPen);
 	}
 	else
 	{
-		DrawEllipsePrimitive(hdc, g.left, g.cap2Top, g.right, g.cap2Bottom, false);
+		DrawEllipsePrimitive(hdc, g.left, g.botCapTop, g.right, g.botCapBottom, false);
 	}
 
 	DrawLinePrimitive(hdc, g.left, g.bodyTop, g.left, g.bodyBottom);
 	DrawLinePrimitive(hdc, rightEdge, g.bodyTop, rightEdge, g.bodyBottom);
-	DrawEllipsePrimitive(hdc, g.left, g.cap1Top, g.right, g.cap1Bottom, false);
+	DrawEllipsePrimitive(hdc, g.left, g.topCapTop, g.right, g.topCapBottom, false);
 }

@@ -53,10 +53,9 @@ private:
 	struct Layout
 	{
 		long left = 0, right = 0;
-		long cap1Top = 0, cap1Bottom = 0;
-		long cap2Top = 0, cap2Bottom = 0;
+		long topCapTop = 0, topCapBottom = 0;
+		long botCapTop = 0, botCapBottom = 0;
 		long bodyTop = 0, bodyBottom = 0;
-		bool invertedY = false;
 	};
 
 	Layout CalcLayout() const;
